@@ -1,0 +1,8 @@
+Third-party components
+======================
+godot-cpp (MIT) - https://github.com/godotengine/godot-cpp
+  Copyright (c) 2017-present Godot Engine contributors; Copyright (c) 2014-2017 Juan Linietsky, Ariel Manzur
+  Statically linked into sptrackir.dll.
+
+TrackingCore - from RON-TrackIR (MIT, JonBons). Loads NaturalPoint's NPClient64.dll
+from the user's installed TrackIR software at runtime; no NaturalPoint code is redistributed.

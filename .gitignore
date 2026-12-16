@@ -1,0 +1,12 @@
+build/
+out/
+third_party/godot-cpp/
+dist/StandPTrackIR/sptrackir.dll
+*.zip
+*.log
+*.pdb
+*.ilk
+*.exp
+*.obj
+.vs/
+bin/
