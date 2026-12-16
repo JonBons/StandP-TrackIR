@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "sptrackir_init"
+compatibility_minimum = "4.4"
+
+[libraries]
+windows.release.x86_64 = "sptrackir.dll"
+windows.debug.x86_64 = "sptrackir.dll"
