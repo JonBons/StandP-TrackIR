@@ -1,0 +1,42 @@
+Standard Procedures TrackIR  -  INSTALL
+=======================================
+
+Requirements: Windows, TrackIR 5 software running with a profile active.
+
+INSTALL
+ 1. Close Standard Procedures.
+ 2. Open the game folder: Steam -> right-click Standard Procedures ->
+    Manage -> Browse local files.
+    (the folder containing Standard_Procedures.exe)
+ 3. Extract this entire zip INTO that folder. You should end up with:
+        Standard_Procedures.exe
+        override.cfg                  <- new
+        StandPTrackIR\                <- new
+ 4. Start TrackIR, then launch the game from Steam.
+
+If you already have an override.cfg in the game folder, do not overwrite it.
+Instead add these two lines to the end of your existing file:
+        [autoload]
+        SPTrackIR="*StandPTrackIR/trackir_loader.gd"
+(if it already has an [autoload] section, only add the second line)
+
+USE
+ F12  recenter
+ F11  toggle tracking on/off
+Tracking switches itself off while dead, spectating, in Cinecam, or when the
+game window is not focused. It only changes your own view; aim and
+multiplayer are unaffected.
+
+SETTINGS
+ Edit StandPTrackIR\SPTrackIR.ini (rotation limits, sensitivity, smoothing,
+ dead zones; roll and translation/leaning are off by default).
+
+UNINSTALL
+ Delete the StandPTrackIR folder and override.cfg (or the two lines you added)
+ from the game folder.
+
+TROUBLESHOOTING
+ - No tracking: start TrackIR first and make sure a profile is active.
+ - Game output / log lines are prefixed with [SPTrackIR].
+ - Game updates may rename internals; if tracking stops working after an
+   update, check the releases page for a new version.
