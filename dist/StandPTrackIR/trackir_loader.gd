@@ -75,11 +75,16 @@ func _skip_reason(player: Node) -> String:
 	var scr: Script = avatar.get_script()
 	if ("possessing_human" in avatar and "path_speed" in avatar) or (scr != null and scr.get_global_name() == &"Cinecam"):
 		return "cinecam"
-	# Spectating: the avatar belongs to another player.
+	# Allow-list: only a living Human body gets head tracking. Spectators and dead
+	# players are given a LevelCamera / security-camera avatar, which has no
+	# "alive"/"max_freelook_degrees", so everything that is not a Human is skipped.
+	if not ("alive" in avatar and "max_freelook_degrees" in avatar):
+		return "not a human (spectator / level camera)"
+	# Spectating another player's body: the avatar belongs to someone else.
 	if "player" in avatar and avatar.get("player") != player:
 		return "spectating"
 	# Dead: our own human is no longer alive.
-	if "alive" in avatar and not avatar.get("alive"):
+	if not avatar.get("alive"):
 		return "dead"
 	return ""
 
@@ -122,7 +127,7 @@ func _apply_offset() -> void:
 	var pitch := -deg_to_rad(s["pitch"])
 	var roll := deg_to_rad(s["roll"])
 	var off := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
-	var move := Vector3(-s["x"], s["y"], s["z"]) * 0.01
-	var xf := Transform3D(base.basis * off, base.origin + base.basis * move)
+	# Rotation only: positional (lean) tracking is intentionally not supported (PvP).
+	var xf := Transform3D(base.basis * off, base.origin)
 	_cam = cam
 	RenderingServer.camera_set_transform(cam.get_camera_rid(), xf)

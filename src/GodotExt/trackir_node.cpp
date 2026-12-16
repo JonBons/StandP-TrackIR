@@ -26,6 +26,9 @@ bool SPTrackIR::start(int64_t window_handle, const String &config_path) {
     if (!config_path.is_empty()) {
         cfg = trackir::LoadConfig(config_path.utf8().get_data()).config;
     }
+    // Positional (lean) tracking is deliberately unsupported: it would give an
+    // unfair advantage in PvP. Force it off regardless of the ini file.
+    cfg.translation.enabled = false;
     auto provider = std::make_unique<trackir::NPClientProvider>();
     provider->SetWindowHandle(reinterpret_cast<void *>(static_cast<intptr_t>(window_handle)));
     engine_ = std::make_unique<trackir::TrackingEngine>(cfg, std::move(provider));
@@ -66,8 +69,8 @@ Dictionary SPTrackIR::get_snapshot() const {
     d["yaw"] = s.pose.yawDeg;
     d["pitch"] = s.pose.pitchDeg;
     d["roll"] = s.pose.rollDeg;
-    d["x"] = s.pose.xCm;
-    d["y"] = s.pose.yCm;
-    d["z"] = s.pose.zCm;
+    d["x"] = 0.0; // translation intentionally not exposed (PvP fairness)
+    d["y"] = 0.0;
+    d["z"] = 0.0;
     return d;
 }

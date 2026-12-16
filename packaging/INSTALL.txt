@@ -29,7 +29,7 @@ multiplayer are unaffected.
 
 SETTINGS
  Edit StandPTrackIR\SPTrackIR.ini (rotation limits, sensitivity, smoothing,
- dead zones; roll and translation/leaning are off by default).
+ dead zones; roll is off by default; leaning/translation is not supported).
 
 UNINSTALL
  Delete the StandPTrackIR folder and override.cfg (or the two lines you added)
