@@ -20,6 +20,6 @@ cmake --build build --config Release --target sptrackir
 ```
 (`build.cmd` does a Ninja build with a local VS install.)
 
-## Releasing
-Push a tag starting with `v` (e.g. `git tag v1.0.0 && git push --tags`). GitHub Actions builds
-the DLL, packages `StandPTrackIR-<tag>.zip` and attaches it to a GitHub Release.
+---
+
+*AI disclaimer: This project was built with the assistance of large language models (LLMs).*
