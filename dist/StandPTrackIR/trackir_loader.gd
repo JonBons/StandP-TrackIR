@@ -52,17 +52,19 @@ func _process(_delta: float) -> void:
 
 func _find_player(cam: Camera3D) -> Node:
 	var id := cam.get_instance_id()
-	if _player_cache.has(id):
-		return _player_cache[id]
-	var result: Node = null
+	var cached = _player_cache.get(id)
+	if cached != null and is_instance_valid(cached):
+		return cached
+	_player_cache.erase(id)
+	# Only positive results are cached, so a camera that is checked before its
+	# Player has finished _ready() is looked up again on the next frame.
 	var n: Node = cam.get_parent()
 	while n != null and n != get_tree().root:
 		if "input_camera_rotation" in n and "camera" in n and n.get("camera") == cam:
-			result = n
-			break
+			_player_cache[id] = n
+			return n
 		n = n.get_parent()
-	_player_cache[id] = result
-	return result
+	return null
 
 ## Returns "" when tracking should be applied, otherwise the reason it is skipped.
 func _skip_reason(player: Node) -> String:
