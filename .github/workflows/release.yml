@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_CPP_REF: godot-4.4-stable
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch godot-cpp
+        shell: pwsh
+        run: git clone --depth 1 --branch $env:GODOT_CPP_REF https://github.com/godotengine/godot-cpp.git third_party/godot-cpp
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --target sptrackir --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ver = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
+          ./scripts/package.ps1 -Version $ver
+          "ZIP_VERSION=$ver" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StandPTrackIR-${{ env.ZIP_VERSION }}
+          path: out/StandPTrackIR-*.zip
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/StandPTrackIR-*.zip
+          body_path: packaging/RELEASE_NOTES.md
+          generate_release_notes: true
