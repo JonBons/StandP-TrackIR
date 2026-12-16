@@ -10,12 +10,12 @@ instructions: `packaging/INSTALL.txt` (also shipped in every release zip).
   RenderingServer. Off while dead, spectating, in Cinecam, or unfocused.
 
 ## Build
-Requires Visual Studio (MSVC) and CMake.
+Requires MSVC (run from a VS developer prompt), CMake and Ninja.
 
 ```powershell
 git clone --depth 1 --branch godot-4.4-stable https://github.com/godotengine/godot-cpp.git third_party/godot-cpp
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release --target sptrackir
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target sptrackir
 ./scripts/package.ps1 -Version dev
 ```
 (`build.cmd` does a Ninja build with a local VS install.)
