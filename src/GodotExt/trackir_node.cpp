@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "trackir_node.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -17,6 +18,11 @@ void SPTrackIR::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_snapshot"), &SPTrackIR::get_snapshot);
 }
 
+namespace {
+constexpr double kMaxYawDeg = 90.0;
+constexpr double kMaxPitchDeg = 75.0;
+} // namespace
+
 SPTrackIR::SPTrackIR() {}
 SPTrackIR::~SPTrackIR() { stop(); }
 
@@ -29,6 +35,9 @@ bool SPTrackIR::start(int64_t window_handle, const String &config_path) {
     // Positional (lean) tracking is deliberately unsupported: it would give an
     // unfair advantage in PvP. Force it off regardless of the ini file.
     cfg.translation.enabled = false;
+    // Hard limits on how far the view can be turned, whatever the ini says.
+    cfg.rotation.maxYaw = std::min(cfg.rotation.maxYaw, kMaxYawDeg);
+    cfg.rotation.maxPitch = std::min(cfg.rotation.maxPitch, kMaxPitchDeg);
     auto provider = std::make_unique<trackir::NPClientProvider>();
     provider->SetWindowHandle(reinterpret_cast<void *>(static_cast<intptr_t>(window_handle)));
     engine_ = std::make_unique<trackir::TrackingEngine>(cfg, std::move(provider));
