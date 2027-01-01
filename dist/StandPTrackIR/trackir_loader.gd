@@ -15,12 +15,12 @@ const NETWORK_HEAD_MAX_DEG := 75.0     # max extra head turn shown to others
 const SKELETON_SCRIPT := "res://human/skeleton_manager.gd"
 const SKELETON_EXT_SRC := """extends "res://human/skeleton_manager.gd"
 
+var _sptir: Node   # set by the TrackIR loader right after the script swap
+
 func vector3_to_float(vectors: PackedVector3Array) -> PackedFloat32Array:
 	var v := vectors
-	if v.size() == 6:
-		var mod = get_tree().root.get_node_or_null("SPTrackIR")
-		if mod != null:
-			v = mod.patch_head_vectors(human, v)
+	if v.size() == 6 and _sptir != null:
+		v = _sptir.patch_head_vectors(human, v)
 	return super(v)
 """
 
@@ -93,6 +93,8 @@ func _on_node_added(node: Node) -> void:
 	var s = node.get_script()
 	if s != null and s != _net_ext and s.resource_path == SKELETON_SCRIPT:
 		node.set_script(_net_ext)
+		node.set("_sptir", self)
+		print("[SPTrackIR] swapped skeleton_manager on ", node.get_path())
 
 ## Called from the skeleton_manager extension with the 6 torso vectors
 ## (hips pos, hips/tummy/midsection/shoulders/head global euler). Returns them with
