@@ -7,6 +7,23 @@ extends Node
 const RECENTER_KEY := KEY_F12
 const TOGGLE_KEY := KEY_F11
 
+## Cosmetic only: patch the head rotation in the *outgoing* body-pose packet so that
+## other players (who do not need this mod) see your head follow TrackIR. Your own
+## aim, camera and physics are untouched. Set to false to send vanilla data only.
+const NETWORK_HEAD := true
+const NETWORK_HEAD_MAX_DEG := 75.0     # max extra head turn shown to others
+const SKELETON_SCRIPT := "res://human/skeleton_manager.gd"
+const SKELETON_EXT_SRC := """extends "res://human/skeleton_manager.gd"
+
+func vector3_to_float(vectors: PackedVector3Array) -> PackedFloat32Array:
+	var v := vectors
+	if v.size() == 6:
+		var mod = get_tree().root.get_node_or_null("SPTrackIR")
+		if mod != null:
+			v = mod.patch_head_vectors(human, v)
+	return super(v)
+"""
+
 var tir: RefCounted
 var enabled := true
 var _cam: Camera3D                 # camera currently carrying our offset
@@ -15,6 +32,10 @@ var _last_skip := ""
 var _last_state := ""
 var _recenter_down := false
 var _toggle_down := false
+var net_off := Basis.IDENTITY          # current TrackIR offset (camera frame)
+var net_human: Node = null             # Human the offset currently applies to
+var _net_ext: GDScript
+var _net_log_t := 0.0
 
 func _ready() -> void:
 	var dir := OS.get_executable_path().get_base_dir().path_join("StandPTrackIR")
@@ -30,6 +51,8 @@ func _ready() -> void:
 		return
 	print("[SPTrackIR] started (F12 recenter, F11 toggle)")
 	RenderingServer.frame_pre_draw.connect(_apply_offset)
+	if NETWORK_HEAD:
+		_setup_network_head()
 
 func _exit_tree() -> void:
 	_restore()
@@ -49,6 +72,50 @@ func _process(_delta: float) -> void:
 		enabled = not enabled
 		print("[SPTrackIR] enabled=", enabled)
 	_toggle_down = t
+
+func _setup_network_head() -> void:
+	_net_ext = GDScript.new()
+	_net_ext.source_code = SKELETON_EXT_SRC
+	var err := _net_ext.reload()
+	if err != OK:
+		push_error("[SPTrackIR] network head extension failed to compile (%s)" % err)
+		_net_ext = null
+		return
+	get_tree().node_added.connect(_on_node_added)
+	var stack: Array = [get_tree().root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		_on_node_added(n)
+		stack.append_array(n.get_children())
+	print("[SPTrackIR] network head hook installed")
+
+func _on_node_added(node: Node) -> void:
+	var s = node.get_script()
+	if s != null and s != _net_ext and s.resource_path == SKELETON_SCRIPT:
+		node.set_script(_net_ext)
+
+## Called from the skeleton_manager extension with the 6 torso vectors
+## (hips pos, hips/tummy/midsection/shoulders/head global euler). Returns them with
+## the head rotation turned by the same world rotation as the TrackIR camera offset.
+func patch_head_vectors(human: Node, v: PackedVector3Array) -> PackedVector3Array:
+	if human != net_human or not is_instance_valid(human):
+		return v
+	var eye = human.get("eyespoint")
+	if eye == null:
+		return v
+	var e: Basis = (eye as Node3D).global_basis.orthonormalized()
+	var h := Basis.from_euler(v[5])
+	var hn: Basis = (e * net_off * e.inverse()) * h
+	var q := Quaternion((h.inverse() * hn).orthonormalized())
+	var ang := rad_to_deg(q.get_angle())
+	var lim := NETWORK_HEAD_MAX_DEG
+	if ang > lim:
+		q = Quaternion.IDENTITY.slerp(q, lim / ang)
+	v[5] = (h * Basis(q)).get_euler()
+	if Time.get_ticks_msec() - int(_net_log_t) > 3000:
+		_net_log_t = float(Time.get_ticks_msec())
+		print("[SPTrackIR] net head: turned %.1f deg (sent)" % minf(ang, lim))
+	return v
 
 func _find_player(cam: Camera3D) -> Node:
 	var id := cam.get_instance_id()
@@ -106,6 +173,7 @@ func _apply_offset() -> void:
 		if skip != "" and skip != "not player camera":
 			print("[SPTrackIR] tracking off: ", skip)
 	if skip != "":
+		net_human = null
 		_restore()
 		return
 	if cam != _cam:
@@ -118,6 +186,7 @@ func _apply_offset() -> void:
 		print("[SPTrackIR] state=", state)
 	var base := cam.get_camera_transform()
 	if state != "Tracking" and state != "Stale":
+		net_human = null
 		_cam = cam
 		RenderingServer.camera_set_transform(cam.get_camera_rid(), base)
 		return
@@ -128,6 +197,8 @@ func _apply_offset() -> void:
 	var roll := deg_to_rad(s["roll"])
 	var off := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
 	# Rotation only: positional (lean) tracking is intentionally not supported (PvP).
+	net_off = off
+	net_human = player.get("avatar")
 	var xf := Transform3D(base.basis * off, base.origin)
 	_cam = cam
 	RenderingServer.camera_set_transform(cam.get_camera_rid(), xf)
