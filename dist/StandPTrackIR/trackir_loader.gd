@@ -33,6 +33,7 @@ var _last_state := ""
 var _recenter_down := false
 var _toggle_down := false
 var net_off := Basis.IDENTITY          # current TrackIR offset (camera frame)
+var net_frame := Basis.IDENTITY        # camera basis the offset is applied in (before offset)
 var net_human: Node = null             # Human the offset currently applies to
 var _net_ext: GDScript
 var _net_log_t := 0.0
@@ -98,14 +99,14 @@ func _on_node_added(node: Node) -> void:
 
 ## Called from the skeleton_manager extension with the 6 torso vectors
 ## (hips pos, hips/tummy/midsection/shoulders/head global euler). Returns them with
-## the head rotation turned by the same world rotation as the TrackIR camera offset.
+## the head rotation turned by the same world rotation as the TrackIR camera offset
+## (camera * offset * camera^-1).
 func patch_head_vectors(human: Node, v: PackedVector3Array) -> PackedVector3Array:
 	if human != net_human or not is_instance_valid(human):
 		return v
-	var eye = human.get("eyespoint")
-	if eye == null:
-		return v
-	var e: Basis = (eye as Node3D).global_basis.orthonormalized()
+	# Use the real camera frame, not the eyespoint: the eyespoint faces +Z, which would
+	# flip pitch and roll.
+	var e := net_frame
 	var h := Basis.from_euler(v[5])
 	var hn: Basis = (e * net_off * e.inverse()) * h
 	var q := Quaternion((h.inverse() * hn).orthonormalized())
@@ -200,6 +201,7 @@ func _apply_offset() -> void:
 	var off := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
 	# Rotation only: positional (lean) tracking is intentionally not supported (PvP).
 	net_off = off
+	net_frame = base.basis.orthonormalized()
 	net_human = player.get("avatar")
 	var xf := Transform3D(base.basis * off, base.origin)
 	_cam = cam
